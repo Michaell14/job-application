@@ -1,7 +1,7 @@
 ---
 import '@fontsource/instrument-serif';
 import Layout from '../../layouts/Layout.astro';
-import ResumeReview from '../../components/ResumeReview.astro';
+import ResumeReview from '../../components/react/ResumeReview';
 
 const resumeText = `Charlotte Lew
 UPENN 27
@@ -15,16 +15,17 @@ Like idek
 `;
 
 const codeText = `Candidate CharlotteLew = Candidate(
-	Charlotte Lew, 
+	Charlotte Lew,
 	"Penn",
 	["Fake startup internship", "Vibe coded react", "JS"],
 	false,
-	false 
-)`
+	false
+)`;
 ---
 
 <Layout>
-	<ResumeReview 
+	<ResumeReview
+		client:load
 		rejectHref="/resume/aaron"
 		acceptHref="/resume/aaron"
 		codeText={codeText}
@@ -33,4 +34,3 @@ const codeText = `Candidate CharlotteLew = Candidate(
 		pageId="charlotte"
 	/>
 </Layout>
-

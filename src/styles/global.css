@@ -3,3 +3,16 @@
 @theme {
     --font-serif: 'Instrument Serif', serif;
 }
+
+/* Prevent white flash during page transitions */
+html,
+body {
+  background-color: #f3f4f6;
+  margin: 0;
+  padding: 0;
+}
+
+/* Ensure smooth transitions */
+* {
+  transition: background-color 0.3s ease-in-out;
+}

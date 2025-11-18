@@ -1,31 +1,32 @@
 ---
 import '@fontsource/instrument-serif';
 import Layout from '../../layouts/Layout.astro';
-import ResumeReview from '../../components/ResumeReview.astro';
+import ResumeReview from '../../components/react/ResumeReview';
 
 const resumeText = `Emmi Wu
 UPenn '27
-Skills: brainrotting, looksmaxxing 
+Skills: brainrotting, looksmaxxing
 Google, 2025
 - Designed fancy prototypes
 - AI-integrated designs
 T-Mobile
-- Dashboard design 
+- Dashboard design
 - Best intern ever!!!
 Penn Spark
 - Shipped 2 projects`;
 
 const codeText = `Candidate EmmiWu = Candidate(
-	Emmi Wu, 
+	Emmi Wu,
 	"Penn",
 	["TMobile", "Google", "PennSpark"],
 	false,
-	true 
-)`
+	true
+)`;
 ---
 
 <Layout>
-	<ResumeReview 
+	<ResumeReview
+		client:load
 		rejectHref="/resume/charlotte"
 		acceptHref="/resume/charlotte"
 		codeText={codeText}
@@ -34,4 +35,3 @@ const codeText = `Candidate EmmiWu = Candidate(
 		pageId="emmi"
 	/>
 </Layout>
-

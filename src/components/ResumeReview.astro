@@ -102,6 +102,9 @@ const { rejectHref, acceptHref, resumeText, codeText, pointsOnAccept = false, po
 	#reject-link,
 	#accept-link {
 		transition: opacity 0.3s ease-in-out;
+		/* Start disabled by default - JavaScript will enable after animation */
+		pointer-events: none;
+		opacity: 0.5;
 	}
 </style>
 
@@ -112,7 +115,7 @@ const { rejectHref, acceptHref, resumeText, codeText, pointsOnAccept = false, po
 	function setButtonsEnabled(enabled: boolean) {
 		const rejectLink = document.getElementById('reject-link');
 		const acceptLink = document.getElementById('accept-link');
-		
+
 		if (rejectLink) {
 			if (enabled) {
 				rejectLink.style.pointerEvents = 'auto';
@@ -122,7 +125,7 @@ const { rejectHref, acceptHref, resumeText, codeText, pointsOnAccept = false, po
 				rejectLink.style.opacity = '0.5';
 			}
 		}
-		
+
 		if (acceptLink) {
 			if (enabled) {
 				acceptLink.style.pointerEvents = 'auto';
@@ -134,136 +137,147 @@ const { rejectHref, acceptHref, resumeText, codeText, pointsOnAccept = false, po
 		}
 	}
 
-	function initResumeReview() {
+	// Run BEFORE View Transitions swap (earlier in lifecycle)
+	document.addEventListener('astro:before-swap', () => {
+		// Pre-disable buttons on the incoming page
 		const rejectLink = document.getElementById('reject-link');
 		const acceptLink = document.getElementById('accept-link');
-		const resumeContainer = document.getElementById('resume-container');
-		
-		// Get pageId from data attributes
-		const pageId = rejectLink?.getAttribute('data-page-id') || acceptLink?.getAttribute('data-page-id') || '';
-		
-		// On page load, reset this page's score to 0
-		if (pageId) {
-			localStorage.setItem(`${pageId}Score`, '0');
+
+		if (rejectLink) {
+			rejectLink.style.pointerEvents = 'none';
+			rejectLink.style.opacity = '0.5';
 		}
-		
-		// Disable buttons initially while animation is running
+		if (acceptLink) {
+			acceptLink.style.pointerEvents = 'none';
+			acceptLink.style.opacity = '0.5';
+		}
+	});
+
+	function handleNavigation(href: string, pageId: string, isCorrect: boolean) {
+		// Disable buttons when animation starts
 		setButtonsEnabled(false);
-		
-		// Animate resume container sliding in from the bottom on page load
-		if (resumeContainer) {
-			// Animate to center position (initial position is set in CSS)
+
+		// Set score for this page: 1 if correct (70% chance), 0 if incorrect
+		if (pageId) {
+			if (isCorrect) {
+				// 70% chance to get a point when correct
+				const getsPoint = Math.random() < 0.7;
+				localStorage.setItem(`${pageId}Score`, getsPoint ? '1' : '0');
+			} else {
+				localStorage.setItem(`${pageId}Score`, '0');
+			}
+		}
+
+		// Get fresh reference to container
+		const container = document.getElementById('resume-container');
+
+		if (container) {
+			// Prefetch the next page for faster navigation (after animation starts)
+			const link = document.createElement('link');
+			link.rel = 'prefetch';
+			link.href = href;
+			document.head.appendChild(link);
+
+			// Animate sliding up and out of screen
 			const animation = animate(
-				resumeContainer,
-				{ transform: 'translateY(0)' },
+				container,
+				{ transform: 'translateY(-100vh)' },
 				{
 					duration: 1.6,
 					easing: 'ease-in-out'
 				}
 			);
-			
-			// Re-enable buttons when animation completes
+
+			// Wait for animation to complete, then navigate
 			animation.finished.then(() => {
-				setButtonsEnabled(true);
+				// Use a promise-based delay to ensure animation is fully complete
+				return new Promise(resolve => setTimeout(resolve, 100));
+			}).then(() => {
+				// Navigate after animation and delay complete
+				navigate(href);
+			}).catch(() => {
+				// Fallback if animation fails - wait a bit then navigate
+				setTimeout(() => {
+					navigate(href);
+				}, 1700); // Fallback to full animation duration
 			});
 		} else {
-			// If no container, enable buttons immediately
-			setButtonsEnabled(true);
-		}
-	
-		function handleNavigation(href: string, pageId: string, isCorrect: boolean) {
-			// Disable buttons when animation starts
-			setButtonsEnabled(false);
-			
-			// Set score for this page: 1 if correct (70% chance), 0 if incorrect
-			if (pageId) {
-				if (isCorrect) {
-					// 70% chance to get a point when correct
-					const getsPoint = Math.random() < 0.7;
-					localStorage.setItem(`${pageId}Score`, getsPoint ? '1' : '0');
-				} else {
-					localStorage.setItem(`${pageId}Score`, '0');
-				}
-			}
-			
-			// Get fresh reference to container
-			const container = document.getElementById('resume-container');
-			
-			if (container) {
-				// Prefetch the next page for faster navigation (after animation starts)
-				const link = document.createElement('link');
-				link.rel = 'prefetch';
-				link.href = href;
-				document.head.appendChild(link);
-				
-				// Animate sliding up and out of screen
-				const animation = animate(
-					container,
-					{ transform: 'translateY(-100vh)' },
-					{
-						duration: 1.6,
-						easing: 'ease-in-out'
-					}
-				);
-				
-				// Wait for animation to complete, then navigate
-				animation.finished.then(() => {
-					// Use a promise-based delay to ensure animation is fully complete
-					return new Promise(resolve => setTimeout(resolve, 100));
-				}).then(() => {
-					// Navigate after animation and delay complete
-					navigate(href);
-				}).catch(() => {
-					// Fallback if animation fails - wait a bit then navigate
-					setTimeout(() => {
-						navigate(href);
-					}, 1700); // Fallback to full animation duration
-				});
-			} else {
-				// Fallback if container doesn't exist
-				navigate(href);
-			}
-		}
-		
-		if (rejectLink) {
-			// Temporarily remove href to prevent View Transitions from intercepting
-			const originalHref = rejectLink.getAttribute('href');
-			rejectLink.removeAttribute('href');
-			
-			rejectLink.addEventListener('click', (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				e.stopImmediatePropagation();
-				
-				const rejectHref = rejectLink.getAttribute('data-reject-href') || originalHref || '';
-				const pageIdFromLink = rejectLink.getAttribute('data-page-id') || '';
-				const pointsOnReject = rejectLink.getAttribute('data-points-on-reject') === 'true';
-				
-				// Set score: 1 if correct (pointsOnReject is true), 0 if incorrect
-				handleNavigation(rejectHref, pageIdFromLink, pointsOnReject);
-			}, true); // Use capture phase to intercept early
-		}
-		
-		if (acceptLink) {
-			// Temporarily remove href to prevent View Transitions from intercepting
-			const originalHref = acceptLink.getAttribute('href');
-			acceptLink.removeAttribute('href');
-			
-			acceptLink.addEventListener('click', (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				e.stopImmediatePropagation();
-				
-				const acceptHref = acceptLink.getAttribute('data-accept-href') || originalHref || '';
-				const pageIdFromLink = acceptLink.getAttribute('data-page-id') || '';
-				const pointsOnAccept = acceptLink.getAttribute('data-points-on-accept') === 'true';
-				
-				// Set score: 1 if correct (pointsOnAccept is true), 0 if incorrect
-				handleNavigation(acceptHref, pageIdFromLink, pointsOnAccept);
-			}, true); // Use capture phase to intercept early
+			// Fallback if container doesn't exist
+			navigate(href);
 		}
 	}
-	
+
+	function initResumeReview() {
+		const rejectLink = document.getElementById('reject-link');
+		const acceptLink = document.getElementById('accept-link');
+		const resumeContainer = document.getElementById('resume-container');
+
+		if (!rejectLink || !acceptLink || !resumeContainer) {
+			return; // Not on a resume review page
+		}
+
+		// Get pageId from data attributes
+		const pageId = rejectLink.getAttribute('data-page-id') || acceptLink.getAttribute('data-page-id') || '';
+
+		// On page load, reset this page's score to 0
+		if (pageId) {
+			localStorage.setItem(`${pageId}Score`, '0');
+		}
+
+		// Disable buttons initially while animation is running
+		setButtonsEnabled(false);
+
+		// Force reset position to start from bottom (important for View Transitions)
+		resumeContainer.style.transform = 'translateY(100vh)';
+
+		// Animate resume container sliding in from the bottom on page load
+		const animation = animate(
+			resumeContainer,
+			{ transform: 'translateY(0)' },
+			{
+				duration: 1.6,
+				easing: 'ease-in-out'
+			}
+		);
+
+		// Re-enable buttons when animation completes
+		animation.finished.then(() => {
+			setButtonsEnabled(true);
+		});
+
+		// Store original href values and remove href attributes
+		const rejectHref = rejectLink.getAttribute('href');
+		const acceptHref = acceptLink.getAttribute('href');
+
+		rejectLink.removeAttribute('href');
+		acceptLink.removeAttribute('href');
+
+		// Use onclick to prevent duplicate listeners
+		rejectLink.onclick = (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			e.stopImmediatePropagation();
+
+			const href = rejectLink.getAttribute('data-reject-href') || rejectHref || '';
+			const pageIdFromLink = rejectLink.getAttribute('data-page-id') || '';
+			const pointsOnReject = rejectLink.getAttribute('data-points-on-reject') === 'true';
+
+			handleNavigation(href, pageIdFromLink, pointsOnReject);
+		};
+
+		acceptLink.onclick = (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			e.stopImmediatePropagation();
+
+			const href = acceptLink.getAttribute('data-accept-href') || acceptHref || '';
+			const pageIdFromLink = acceptLink.getAttribute('data-page-id') || '';
+			const pointsOnAccept = acceptLink.getAttribute('data-points-on-accept') === 'true';
+
+			handleNavigation(href, pageIdFromLink, pointsOnAccept);
+		};
+	}
+
 	// Initialize on page load and after View Transitions
 	initResumeReview();
 	document.addEventListener('astro:page-load', initResumeReview);

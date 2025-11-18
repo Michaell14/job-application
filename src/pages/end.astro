@@ -1,44 +1,9 @@
 ---
-import background from '../assets/background.svg';
 import '@fontsource/instrument-serif';
 import Layout from '../layouts/Layout.astro';
+import EndComponent from '../components/react/End';
 ---
 
 <Layout>
-    <div id="container" class="font-sans h-screen">
-        <img id="background" src={background.src} alt="" fetchpriority="high" class="fixed top-0 left-0 w-full h-full -z-10 blur-[100px]" />
-        <main class="h-screen flex justify-center font-serif">
-            <section id="hero" class="flex flex-col justify-center items-center h-screen">
-                <p class="text-6xl">The End.</p>
-                <video id="end-video" controls class="w-[70vw] h-auto">
-                    <source src="/videos/theend.MP4" type="video/mp4">
-                    Your browser does not support the video tag.
-                </video>
-                <a href="/"><p class="text-3xl bg-white rounded-md p-2 mt-8 hover:cursor-pointer hover:bg-gray-100">Try again?</p></a>
-            </section>
-        </main>
-    </div>
+	<EndComponent client:load />
 </Layout>
-<style>
-	#links a.button {
-		background: linear-gradient(83.21deg, #3245ff 0%, #bc52ee 100%);
-		box-shadow:
-			inset 0 0 0 1px rgba(255, 255, 255, 0.12),
-			inset 0 -2px 0 rgba(0, 0, 0, 0.24);
-	}
-	
-	pre {
-		background: linear-gradient(14deg, #d83333 0%, #f041ff 100%);
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-clip: text;
-	}
-
-	code {
-		background:
-			linear-gradient(66.77deg, #f3cddd 0%, #f5cee7 100%) padding-box,
-			linear-gradient(155deg, #d83333 0%, #f041ff 18%, #f5cee7 45%) border-box;
-		border: 1px solid transparent;
-	}
-
-</style>

@@ -1,7 +1,7 @@
 ---
 import '@fontsource/instrument-serif';
 import Layout from '../../layouts/Layout.astro';
-import ResumeReview from '../../components/ResumeReview.astro';
+import ResumeReview from '../../components/react/ResumeReview';
 
 const resumeText = `Aaron Lee
 UPenn 27
@@ -20,12 +20,13 @@ Candidate AaronLee = Candidate(
 	"Penn",
 	["AI B2B SAAS internship", "Class Board", "Take photo", "creative direct"],
 	false,
-	false 
-)`
+	false
+)`;
 ---
 
 <Layout>
-	<ResumeReview 
+	<ResumeReview
+		client:load
 		rejectHref="/calculate"
 		acceptHref="/calculate"
 		codeText={codeText}
@@ -34,4 +35,3 @@ Candidate AaronLee = Candidate(
 		pageId="aaron"
 	/>
 </Layout>
-
