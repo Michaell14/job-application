@@ -1,0 +1,265 @@
+---
+import background from '../assets/background.svg';
+
+interface Props {
+	rejectHref: string;
+	acceptHref: string;
+	resumeText: string;
+	codeText: string;
+	pointsOnAccept?: boolean;
+	pointsOnReject?: boolean;
+	pageId?: string;
+}
+
+const { rejectHref, acceptHref, resumeText, codeText, pointsOnAccept = false, pointsOnReject = false, pageId = '' } = Astro.props;
+---
+
+<div class="font-sans h-screen">
+	<img src={background.src} alt="" fetchpriority="high" class="fixed top-0 left-0 w-full h-full -z-10 blur-[100px]" />
+	<main class="h-screen flex justify-center items-center font-serif">
+		<section class="flex justify-center gap-16 items-start">
+			<div id="resume-container" class="p-8 min-h-[460px] shadow-lg w-lg">
+				<pre>
+{resumeText}
+				</pre>
+			</div>
+			<div class="flex flex-col gap-6 w-md">
+				<pre id="code-text" class="text-sm text-black whitespace-pre-wrap font-mono">
+{codeText}
+				</pre>
+				<div class="flex gap-4">
+					<a href={rejectHref} id="reject-link" data-reject-href={rejectHref} data-page-id={pageId} data-points-on-reject={pointsOnReject ? 'true' : 'false'}>
+						<p class="text-2xl font-bold text-[#711313] bg-[#ead1d1] border-2 border-[#da8d8d] rounded-md p-2
+						hover:cursor-pointer hover:bg-[#da8d8d] hover:text-white transition-colors">Reject</p>
+					</a>
+					<a href={acceptHref} id="accept-link" data-accept-href={acceptHref} data-page-id={pageId} data-points-on-accept={pointsOnAccept ? 'true' : 'false'}>
+						<p class="text-2xl font-bold text-[#3e5f4a] bg-[#D5EFDE] border-2 border-[#98c7a9] rounded-md p-2
+						hover:cursor-pointer hover:bg-[#98c7a9] hover:text-white transition-colors">Accept</p>
+					</a>
+				</div>
+			</div>
+		</section>
+	</main>
+</div>
+
+<style>
+	#resume-container {
+		background-color: #faf9f6;
+		background-image: 
+			repeating-linear-gradient(
+				0deg,
+				transparent,
+				transparent 20px,
+				rgba(0, 0, 0, 0.02) 20px,
+				rgba(0, 0, 0, 0.02) 21px
+			);
+		border: 1px solid #e5e5e5;
+		border-radius: 2px;
+		box-shadow: 
+			0 4px 6px rgba(0, 0, 0, 0.1),
+			0 1px 3px rgba(0, 0, 0, 0.08),
+			inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+		position: relative;
+		transform: translateY(100vh);
+	}
+	
+	#resume-container::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		background: 
+			radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+			radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+		pointer-events: none;
+		border-radius: 2px;
+	}
+	
+	pre {
+		background: linear-gradient(14deg, #d83333 0%, #f041ff 100%);
+		-webkit-background-clip: text;
+		-webkit-text-fill-color: transparent;
+		background-clip: text;
+		white-space: pre-wrap;
+		word-wrap: break-word;
+		overflow-wrap: break-word;
+		word-break: break-word;
+		max-width: 100%;
+		position: relative;
+		z-index: 1;
+	}
+	
+	#code-text {
+		background: none;
+		-webkit-background-clip: unset;
+		-webkit-text-fill-color: black;
+		background-clip: unset;
+		color: black;
+	}
+	
+	#reject-link,
+	#accept-link {
+		transition: opacity 0.3s ease-in-out;
+	}
+</style>
+
+<script>
+	import { animate } from '@motionone/dom';
+	import { navigate } from 'astro:transitions/client';
+	
+	function setButtonsEnabled(enabled: boolean) {
+		const rejectLink = document.getElementById('reject-link');
+		const acceptLink = document.getElementById('accept-link');
+		
+		if (rejectLink) {
+			if (enabled) {
+				rejectLink.style.pointerEvents = 'auto';
+				rejectLink.style.opacity = '1';
+			} else {
+				rejectLink.style.pointerEvents = 'none';
+				rejectLink.style.opacity = '0.5';
+			}
+		}
+		
+		if (acceptLink) {
+			if (enabled) {
+				acceptLink.style.pointerEvents = 'auto';
+				acceptLink.style.opacity = '1';
+			} else {
+				acceptLink.style.pointerEvents = 'none';
+				acceptLink.style.opacity = '0.5';
+			}
+		}
+	}
+
+	function initResumeReview() {
+		const rejectLink = document.getElementById('reject-link');
+		const acceptLink = document.getElementById('accept-link');
+		const resumeContainer = document.getElementById('resume-container');
+		
+		// Get pageId from data attributes
+		const pageId = rejectLink?.getAttribute('data-page-id') || acceptLink?.getAttribute('data-page-id') || '';
+		
+		// On page load, reset this page's score to 0
+		if (pageId) {
+			localStorage.setItem(`${pageId}Score`, '0');
+		}
+		
+		// Disable buttons initially while animation is running
+		setButtonsEnabled(false);
+		
+		// Animate resume container sliding in from the bottom on page load
+		if (resumeContainer) {
+			// Animate to center position (initial position is set in CSS)
+			const animation = animate(
+				resumeContainer,
+				{ transform: 'translateY(0)' },
+				{
+					duration: 1.6,
+					easing: 'ease-in-out'
+				}
+			);
+			
+			// Re-enable buttons when animation completes
+			animation.finished.then(() => {
+				setButtonsEnabled(true);
+			});
+		} else {
+			// If no container, enable buttons immediately
+			setButtonsEnabled(true);
+		}
+	
+		function handleNavigation(href: string, pageId: string, isCorrect: boolean) {
+			// Disable buttons when animation starts
+			setButtonsEnabled(false);
+			
+			// Set score for this page: 1 if correct, 0 if incorrect
+			if (pageId) {
+				localStorage.setItem(`${pageId}Score`, isCorrect ? '1' : '0');
+			}
+			
+			// Get fresh reference to container
+			const container = document.getElementById('resume-container');
+			
+			if (container) {
+				// Prefetch the next page for faster navigation (after animation starts)
+				const link = document.createElement('link');
+				link.rel = 'prefetch';
+				link.href = href;
+				document.head.appendChild(link);
+				
+				// Animate sliding up and out of screen
+				const animation = animate(
+					container,
+					{ transform: 'translateY(-100vh)' },
+					{
+						duration: 1.6,
+						easing: 'ease-in-out'
+					}
+				);
+				
+				// Wait for animation to complete, then navigate
+				animation.finished.then(() => {
+					// Use a promise-based delay to ensure animation is fully complete
+					return new Promise(resolve => setTimeout(resolve, 100));
+				}).then(() => {
+					// Navigate after animation and delay complete
+					navigate(href);
+				}).catch(() => {
+					// Fallback if animation fails - wait a bit then navigate
+					setTimeout(() => {
+						navigate(href);
+					}, 1700); // Fallback to full animation duration
+				});
+			} else {
+				// Fallback if container doesn't exist
+				navigate(href);
+			}
+		}
+		
+		if (rejectLink) {
+			// Temporarily remove href to prevent View Transitions from intercepting
+			const originalHref = rejectLink.getAttribute('href');
+			rejectLink.removeAttribute('href');
+			
+			rejectLink.addEventListener('click', (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				e.stopImmediatePropagation();
+				
+				const rejectHref = rejectLink.getAttribute('data-reject-href') || originalHref || '';
+				const pageIdFromLink = rejectLink.getAttribute('data-page-id') || '';
+				const pointsOnReject = rejectLink.getAttribute('data-points-on-reject') === 'true';
+				
+				// Set score: 1 if correct (pointsOnReject is true), 0 if incorrect
+				handleNavigation(rejectHref, pageIdFromLink, pointsOnReject);
+			}, true); // Use capture phase to intercept early
+		}
+		
+		if (acceptLink) {
+			// Temporarily remove href to prevent View Transitions from intercepting
+			const originalHref = acceptLink.getAttribute('href');
+			acceptLink.removeAttribute('href');
+			
+			acceptLink.addEventListener('click', (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				e.stopImmediatePropagation();
+				
+				const acceptHref = acceptLink.getAttribute('data-accept-href') || originalHref || '';
+				const pageIdFromLink = acceptLink.getAttribute('data-page-id') || '';
+				const pointsOnAccept = acceptLink.getAttribute('data-points-on-accept') === 'true';
+				
+				// Set score: 1 if correct (pointsOnAccept is true), 0 if incorrect
+				handleNavigation(acceptHref, pageIdFromLink, pointsOnAccept);
+			}, true); // Use capture phase to intercept early
+		}
+	}
+	
+	// Initialize on page load and after View Transitions
+	initResumeReview();
+	document.addEventListener('astro:page-load', initResumeReview);
+</script>
+

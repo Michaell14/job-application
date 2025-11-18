@@ -1,0 +1,156 @@
+---
+import '@fontsource/instrument-serif';
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout>
+	<div id="container" class="font-sans min-h-screen w-full bg-gray-200">
+		<main class="h-screen flex justify-center font-serif">
+			<section id="hero" class="flex flex-col justify-center items-center h-screen gap-6">
+				<div id="result-message-pass" class="text-4xl font-bold text-center hidden">
+					Congrats you passed the ATS
+				</div>
+				<div id="result-message-fail" class="text-4xl font-bold text-center hidden">
+					You failed the ATS scanner
+				</div>
+				<div id="score-display" class="text-2xl font-semibold text-center">
+					Score: <span id="score-value">0</span>/3
+				</div>
+				<pre id="code-block" class="bg-white text-sm p-8 rounded-md shadow-md max-w-2xl overflow-x-auto">
+function submitResume(resume, ats) {'{'}
+  atsReview(resume, ats);
+  Pray :/ 
+{'}'}
+
+function atsReview(resume, ats) {'{'}
+  let score = 0;
+
+  if (resume.experiences.includes(ats.experienceReq)) {'{'}
+    score++;
+  {'}'}
+  if (resume.education === ats.educationReq) {'{'}
+    score++;
+  {'}'}
+  // keyword matching:
+  if (Math.random() * 10 >= 7) {'{'}
+    score++; // luck bonus
+  {'}'}
+
+  if (score >= 2) {'{'}
+    console.log("ATS says: PASS (miraculously).");
+  {'}'} else {'{'}
+    console.log("ATS says: REJECT (as expected).");
+  {'}'}
+{'}'}
+				</pre>
+				<div id="button-wrapper" class="relative inline-block group">
+					<button id="next-button" class="bg-white text-black px-8 py-3 rounded-md font-bold text-lg cursor-pointer transition-colors hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none">
+						Next
+					</button>
+				</div>
+			</section>
+		</main>
+	</div>
+</Layout>
+
+
+<script>
+	import { animate } from '@motionone/dom';
+	import { navigate } from 'astro:transitions/client';
+	
+	const resultMessagePass = document.getElementById('result-message-pass');
+	const resultMessageFail = document.getElementById('result-message-fail');
+	const scoreValue = document.getElementById('score-value');
+	const codeBlock = document.getElementById('code-block');
+	const nextButton = document.getElementById('next-button');
+	
+	function calculateScore() {
+		// Get individual page scores
+		const emmiScore = parseInt(localStorage.getItem('emmiScore') || '0');
+		const charlotteScore = parseInt(localStorage.getItem('charlotteScore') || '0');
+		const aaronScore = parseInt(localStorage.getItem('aaronScore') || '0');
+		
+		// Sum all three scores
+		return emmiScore + charlotteScore + aaronScore;
+	}
+	
+	// Calculate and display score
+	const points = calculateScore();
+	
+	// Display the score
+	if (scoreValue) {
+		scoreValue.textContent = points.toString();
+	}
+	
+	if (points >= 3 && resultMessagePass) {
+		resultMessagePass.classList.remove('hidden');
+		resultMessagePass.classList.add('block');
+	} else if (points < 3 && resultMessageFail) {
+		resultMessageFail.classList.remove('hidden');
+		resultMessageFail.classList.add('block');
+	}
+	
+	// Animate code block sliding in from the left on page load
+	if (codeBlock) {
+		// Set initial position off-screen to the left
+		codeBlock.style.transform = 'translateX(-100vw)';
+		
+		// Animate to center position
+		animate(
+			codeBlock,
+			{ transform: 'translateX(0)' },
+			{
+				duration: 1.6,
+				easing: 'ease-in-out'
+			}
+		);
+	}
+	
+	// Handle Next button click - slide out to the right then navigate
+	if (nextButton) {
+		nextButton.addEventListener('click', (e) => {
+			e.preventDefault();
+			
+			if (codeBlock) {
+				// Animate sliding out to the right
+				const animation = animate(
+					codeBlock,
+					{ transform: 'translateX(100vw)' },
+					{
+						duration: 1.6,
+						easing: 'ease-in'
+					}
+				);
+				
+				// Wait for animation to complete, then navigate using View Transitions
+				animation.finished.then(() => {
+					navigate('/end');
+				});
+			} else {
+				// Fallback if codeBlock doesn't exist
+				navigate('/end');
+			}
+		});
+	}
+	
+	// Update score display after View Transitions
+	document.addEventListener('astro:page-load', () => {
+		const points = calculateScore();
+		if (scoreValue) {
+			scoreValue.textContent = points.toString();
+		}
+		if (resultMessagePass && resultMessageFail) {
+			if (points >= 3) {
+				resultMessagePass.classList.remove('hidden');
+				resultMessagePass.classList.add('block');
+				resultMessageFail.classList.remove('block');
+				resultMessageFail.classList.add('hidden');
+			} else {
+				resultMessageFail.classList.remove('hidden');
+				resultMessageFail.classList.add('block');
+				resultMessagePass.classList.remove('block');
+				resultMessagePass.classList.add('hidden');
+			}
+		}
+	});
+</script>

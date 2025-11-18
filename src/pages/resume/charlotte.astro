@@ -1,0 +1,36 @@
+---
+import '@fontsource/instrument-serif';
+import Layout from '../../layouts/Layout.astro';
+import ResumeReview from '../../components/ResumeReview.astro';
+
+const resumeText = `Charlotte Lew
+UPENN 27
+Skills: Husband hunting, vibe coding, getting coffee during class
+Experience:
+Fake startup internship
+Vibe coded react, JS
+Didn't pay attention in meetings
+Morgan Stanley
+Like idek
+`;
+
+const codeText = `Candidate CharlotteLew = Candidate(
+	Charlotte Lew, 
+	"Penn",
+	["Fake startup internship", "Vibe coded react", "JS"],
+	false,
+	false 
+)`
+---
+
+<Layout>
+	<ResumeReview 
+		rejectHref="/resume/aaron"
+		acceptHref="/resume/aaron"
+		codeText={codeText}
+		resumeText={resumeText}
+		pointsOnReject={true}
+		pageId="charlotte"
+	/>
+</Layout>
+

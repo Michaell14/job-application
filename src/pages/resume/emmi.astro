@@ -1,0 +1,37 @@
+---
+import '@fontsource/instrument-serif';
+import Layout from '../../layouts/Layout.astro';
+import ResumeReview from '../../components/ResumeReview.astro';
+
+const resumeText = `Emmi Wu
+UPenn '27
+Skills: brainrotting, looksmaxxing 
+Google, 2025
+- Designed fancy prototypes
+- AI-integrated designs
+T-Mobile
+- Dashboard design 
+- Best intern ever!!!
+Penn Spark
+- Shipped 2 projects`;
+
+const codeText = `Candidate EmmiWu = Candidate(
+	Emmi Wu, 
+	"Penn",
+	["TMobile", "Google", "PennSpark"],
+	false,
+	true 
+)`
+---
+
+<Layout>
+	<ResumeReview 
+		rejectHref="/resume/charlotte"
+		acceptHref="/resume/charlotte"
+		codeText={codeText}
+		resumeText={resumeText}
+		pointsOnAccept={true}
+		pageId="emmi"
+	/>
+</Layout>
+
