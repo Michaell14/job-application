@@ -175,9 +175,15 @@ const { rejectHref, acceptHref, resumeText, codeText, pointsOnAccept = false, po
 			// Disable buttons when animation starts
 			setButtonsEnabled(false);
 			
-			// Set score for this page: 1 if correct, 0 if incorrect
+			// Set score for this page: 1 if correct (70% chance), 0 if incorrect
 			if (pageId) {
-				localStorage.setItem(`${pageId}Score`, isCorrect ? '1' : '0');
+				if (isCorrect) {
+					// 70% chance to get a point when correct
+					const getsPoint = Math.random() < 0.7;
+					localStorage.setItem(`${pageId}Score`, getsPoint ? '1' : '0');
+				} else {
+					localStorage.setItem(`${pageId}Score`, '0');
+				}
 			}
 			
 			// Get fresh reference to container
